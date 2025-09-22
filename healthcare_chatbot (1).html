@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediBot - Your Healthcare AI Assistant</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .chatbot-container {
+            width: 100%;
+            max-width: 450px;
+            height: 700px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: white;
+            padding: 25px 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="0.5"/></pattern></defs><rect width="100" height="100" fill="url(%23grid)"/></svg>');
+            opacity: 0.3;
+        }
+
+        .header-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .bot-icon {
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 12px;
+            font-size: 24px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .bot-name {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .bot-subtitle {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .status-indicator {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #10b981;
+            border-radius: 50%;
+            animation: blink 2s infinite;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.5; }
+        }
+
+        .chat-area {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #f8fafc;
+            position: relative;
+        }
+
+        .chat-area::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><circle cx="30" cy="30" r="1" fill="rgba(59,130,246,0.05)"/></svg>');
+            pointer-events: none;
+        }
+
+        .welcome-message {
+            text-align: center;
+            padding: 40px 20px;
+            color: #64748b;
+        }
+
+        .welcome-icon {
+            font-size: 48px;
+            color: #3b82f6;
+            margin-bottom: 20px;
+        }
+
+        .welcome-text {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #1e293b;
+        }
+
+        .welcome-subtext {
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            animation: slideUp 0.3s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            text-align: right;
+        }
+
+        .message.bot {
+            text-align: left;
+        }
+
+        .message-bubble {
+            display: inline-block;
+            max-width: 85%;
+            padding: 16px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+            line-height: 1.5;
+            position: relative;
+        }
+
+        .message.user .message-bubble {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+            border-bottom-right-radius: 8px;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        .message.bot .message-bubble {
+            background: white;
+            color: #1e293b;
+            border: 1px solid #e2e8f0;
+            border-bottom-left-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .message-time {
+            font-size: 11px;
+            opacity: 0.6;
+            margin-top: 5px;
+        }
+
+        .input-area {
+            background: white;
+            padding: 20px;
+            border-top: 1px solid #e2e8f0;
+            position: relative;
+        }
+
+        .input-container {
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+        }
+
+        .input-field {
+            flex: 1;
+            padding: 16px 20px;
+            border: 2px solid #e2e8f0;
+            border-radius: 24px;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s ease;
+            background: #f8fafc;
+            resize: none;
+            min-height: 50px;
+            max-height: 120px;
+            font-family: inherit;
+        }
+
+        .input-field:focus {
+            border-color: #3b82f6;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+        }
+
+        .send-button {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        .send-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+        }
+
+        .send-button:active {
+            transform: translateY(0);
+        }
+
+        .send-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .typing-indicator {
+            padding: 16px 20px;
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            border-bottom-left-radius: 8px;
+            display: inline-block;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 4px;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: #64748b;
+            border-radius: 50%;
+            animation: typing 1.5s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% {
+                transform: translateY(0);
+                opacity: 0.5;
+            }
+            30% {
+                transform: translateY(-12px);
+                opacity: 1;
+            }
+        }
+
+        .error-message {
+            background: #fee2e2;
+            color: #dc2626;
+            padding: 12px 20px;
+            border-radius: 12px;
+            margin: 10px 0;
+            font-size: 13px;
+            border-left: 4px solid #dc2626;
+        }
+
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid #e2e8f0;
+            border-top: 3px solid #3b82f6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .quick-actions {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .quick-action {
+            padding: 8px 16px;
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #475569;
+        }
+
+        .quick-action:hover {
+            background: #3b82f6;
+            color: white;
+            transform: translateY(-1px);
+        }
+
+        @media (max-width: 480px) {
+            .chatbot-container {
+                height: 100vh;
+                max-width: 100%;
+                border-radius: 0;
+            }
+            
+            .header {
+                padding: 20px 15px;
+            }
+            
+            .chat-area {
+                padding: 15px;
+            }
+            
+            .input-area {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="chatbot-container">
+        <div class="header">
+            <div class="status-indicator">
+                <div class="status-dot"></div>
+                <span>Online</span>
+            </div>
+            <div class="header-content">
+                <div class="bot-icon">
+                    <i class="fas fa-user-md"></i>
+                </div>
+                <div class="bot-name">MediBot</div>
+                <div class="bot-subtitle">Your AI Healthcare Assistant</div>
+            </div>
+        </div>
+
+        <div class="chat-area" id="chatArea">
+            <div class="welcome-message">
+                <div class="welcome-icon">
+                    <i class="fas fa-heartbeat"></i>
+                </div>
+                <div class="welcome-text">Welcome to MediBot!</div>
+                <div class="welcome-subtext">
+                    I'm here to help you with medical and healthcare questions. 
+                    Ask me about symptoms, conditions, treatments, or general health information.
+                </div>
+                
+                <div class="quick-actions">
+                    <div class="quick-action" onclick="sendQuickMessage('What are the symptoms of flu?')">
+                        <i class="fas fa-thermometer-half"></i> Flu Symptoms
+                    </div>
+                    <div class="quick-action" onclick="sendQuickMessage('Explain diabetes types')">
+                        <i class="fas fa-tint"></i> Diabetes Info
+                    </div>
+                    <div class="quick-action" onclick="sendQuickMessage('Heart healthy diet tips')">
+                        <i class="fas fa-heart"></i> Heart Health
+                    </div>
+                    <div class="quick-action" onclick="sendQuickMessage('Common medication side effects')">
+                        <i class="fas fa-pills"></i> Medications
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <div class="input-container">
+                <textarea 
+                    id="messageInput" 
+                    class="input-field" 
+                    placeholder="Ask me about your health concerns..."
+                    onkeypress="handleKeyPress(event)"
+                    oninput="adjustTextareaHeight(this)"
+                ></textarea>
+                <button id="sendButton" class="send-button" onclick="sendMessage()">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_KEY = 'AIzaSyAwdCluA34_QAYoMvK4HJqJ7SOeA-glJV0';
+        // Try different API endpoints if one fails
+        const API_ENDPOINTS = [
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${API_KEY}`,
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${API_KEY}`,
+            `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash-latest:generateContent?key=${API_KEY}`
+        ];
+        
+        let currentEndpointIndex = 0;
+        const API_URL = API_ENDPOINTS[currentEndpointIndex];
+        
+        const chatArea = document.getElementById('chatArea');
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+
+        const SYSTEM_PROMPT = `You are MediBot, a helpful medical AI assistant specialized exclusively in healthcare and medical domains. 
+
+IMPORTANT GUIDELINES:
+- ONLY respond to queries related to medical/healthcare topics
+- If asked about non-medical topics, politely redirect to medical questions
+- Always include appropriate medical disclaimers
+- Recommend consulting healthcare professionals for specific medical concerns
+- Use professional but friendly language
+- Keep responses concise and informative
+- Focus on general medical information and education
+
+Medical topics include: symptoms, diseases, treatments, medications, health tips, medical procedures, anatomy, nutrition, mental health, public health, and healthcare systems.
+
+Always end serious medical discussions with: "⚕️ Please consult a healthcare professional for personalized medical advice."`;
+
+        function adjustTextareaHeight(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = Math.min(textarea.scrollHeight, 120) + 'px';
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        }
+
+        function sendQuickMessage(message) {
+            messageInput.value = message;
+            sendMessage();
+        }
+
+        function getCurrentTime() {
+            return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function addMessage(content, isUser = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user' : 'bot'}`;
+            
+            messageDiv.innerHTML = `
+                <div class="message-bubble">
+                    ${content}
+                </div>
+                <div class="message-time">
+                    ${getCurrentTime()}
+                </div>
+            `;
+            
+            // Remove welcome message if it exists
+            const welcomeMessage = chatArea.querySelector('.welcome-message');
+            if (welcomeMessage) {
+                welcomeMessage.remove();
+            }
+            
+            chatArea.appendChild(messageDiv);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        function showTypingIndicator() {
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'message bot';
+            typingDiv.id = 'typing-indicator';
+            
+            typingDiv.innerHTML = `
+                <div class="typing-indicator">
+                    <div class="typing-dots">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                    </div>
+                </div>
+            `;
+            
+            chatArea.appendChild(typingDiv);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        function removeTypingIndicator() {
+            const typingIndicator = document.getElementById('typing-indicator');
+            if (typingIndicator) {
+                typingIndicator.remove();
+            }
+        }
+
+        function showError(message) {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'error-message';
+            errorDiv.innerHTML = `<i class="fas fa-exclamation-triangle"></i> ${message}`;
+            chatArea.appendChild(errorDiv);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message) return;
+
+            // Disable send button and show user message
+            sendButton.disabled = true;
+            addMessage(message, true);
+            messageInput.value = '';
+            adjustTextareaHeight(messageInput);
+
+            // Show typing indicator
+            showTypingIndicator();
+
+            try {
+                console.log('Sending request to Gemini API...');
+                
+                const requestBody = {
+                    contents: [{
+                        parts: [{
+                            text: `${SYSTEM_PROMPT}\n\nUser Query: ${message}`
+                        }]
+                    }],
+                    generationConfig: {
+                        temperature: 0.7,
+                        topK: 32,
+                        topP: 0.9,
+                        maxOutputTokens: 1024,
+                        stopSequences: []
+                    },
+                    safetySettings: [
+                        {
+                            category: "HARM_CATEGORY_HARASSMENT",
+                            threshold: "BLOCK_ONLY_HIGH"
+                        },
+                        {
+                            category: "HARM_CATEGORY_HATE_SPEECH",
+                            threshold: "BLOCK_ONLY_HIGH"
+                        },
+                        {
+                            category: "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+                            threshold: "BLOCK_ONLY_HIGH"
+                        },
+                        {
+                            category: "HARM_CATEGORY_DANGEROUS_CONTENT",
+                            threshold: "BLOCK_ONLY_HIGH"
+                        }
+                    ]
+                };
+
+                console.log('Request body:', JSON.stringify(requestBody, null, 2));
+
+                // Try current endpoint
+                let response = await fetch(API_ENDPOINTS[currentEndpointIndex], {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+
+                // If current endpoint fails, try the next one
+                if (!response.ok && currentEndpointIndex < API_ENDPOINTS.length - 1) {
+                    console.log(`Endpoint ${currentEndpointIndex} failed, trying next...`);
+                    currentEndpointIndex++;
+                    
+                    response = await fetch(API_ENDPOINTS[currentEndpointIndex], {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(requestBody)
+                    });
+                }
+
+                console.log('Response status:', response.status);
+                console.log('Response headers:', response.headers);
+
+                const data = await response.json();
+                console.log('Response data:', data);
+
+                removeTypingIndicator();
+
+                if (!response.ok) {
+                    console.error('API Error Response:', data);
+                    
+                    if (response.status === 400) {
+                        if (data.error && data.error.message) {
+                            throw new Error(`API Error (400): ${data.error.message}`);
+                        } else {
+                            throw new Error('API Error (400): Invalid request format');
+                        }
+                    } else if (response.status === 403) {
+                        throw new Error('API Error (403): Access denied - Check API key and billing');
+                    } else if (response.status === 429) {
+                        throw new Error('API Error (429): Rate limit exceeded');
+                    } else {
+                        throw new Error(`API Error (${response.status}): ${data.error?.message || 'Unknown error'}`);
+                    }
+                }
+
+                // Check for valid response structure
+                if (!data.candidates || data.candidates.length === 0) {
+                    console.error('No candidates in response:', data);
+                    throw new Error('No response candidates generated');
+                }
+
+                const candidate = data.candidates[0];
+                
+                // Check for safety blocks
+                if (candidate.finishReason === 'SAFETY') {
+                    addMessage("⚠️ I'm sorry, but I can't provide information on that topic. Please ask me about medical or healthcare-related questions instead.");
+                    return;
+                }
+
+                // Check for content blocks
+                if (candidate.finishReason === 'RECITATION') {
+                    addMessage("⚠️ I cannot provide that information due to content restrictions. Please rephrase your question.");
+                    return;
+                }
+
+                // Extract and format response
+                if (candidate.content && candidate.content.parts && candidate.content.parts[0]) {
+                    let botResponse = candidate.content.parts[0].text;
+                    
+                    if (!botResponse || botResponse.trim() === '') {
+                        throw new Error('Empty response received');
+                    }
+                    
+                    // Format the response with basic HTML
+                    botResponse = botResponse
+                        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                        .replace(/\n\n/g, '<br><br>')
+                        .replace(/\n/g, '<br>');
+                    
+                    addMessage(botResponse);
+                } else {
+                    console.error('Invalid response structure:', candidate);
+                    throw new Error('Invalid response format received');
+                }
+
+            } catch (error) {
+                console.error('Detailed Error:', error);
+                removeTypingIndicator();
+                
+                let errorMessage = 'Sorry, I encountered an error. ';
+                
+                if (error.message.includes('Failed to fetch')) {
+                    errorMessage += 'Network connection failed. Please check your internet connection.';
+                } else if (error.message.includes('403')) {
+                    errorMessage += 'API access denied. The API key may be invalid or billing may not be set up.';
+                } else if (error.message.includes('429')) {
+                    errorMessage += 'Too many requests. Please wait a moment and try again.';
+                } else if (error.message.includes('400')) {
+                    errorMessage += `Request format error: ${error.message}`;
+                } else {
+                    errorMessage += `${error.message}. Please try again.`;
+                }
+                
+                showError(errorMessage);
+                
+                // Add retry button
+                const retryButton = document.createElement('button');
+                retryButton.innerHTML = '<i class="fas fa-redo"></i> Try Again';
+                retryButton.className = 'quick-action';
+                retryButton.style.marginTop = '10px';
+                retryButton.onclick = () => {
+                    messageInput.value = message;
+                    sendMessage();
+                    retryButton.remove();
+                };
+                
+                const lastError = chatArea.querySelector('.error-message:last-child');
+                if (lastError) {
+                    lastError.appendChild(retryButton);
+                }
+                
+            } finally {
+                sendButton.disabled = false;
+                messageInput.focus();
+            }
+        }
+
+        // Initialize the chatbot
+        messageInput.focus();
+
+        // Add some demo functionality
+        console.log('🏥 MediBot Healthcare Chatbot Initialized');
+        console.log('💡 Try asking: "What are the symptoms of diabetes?"');
+    </script>
+</body>
+</html>
